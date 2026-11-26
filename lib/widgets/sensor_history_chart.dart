@@ -48,7 +48,6 @@ class SensorHistoryChart extends StatelessWidget {
         history.where((p) => p.timestamp.isAfter(cutoff)).toList();
     final source = filtered.isNotEmpty ? filtered : history;
 
-    // Downsample to at most 36 points for clean rendering
     if (source.length <= 36) return source;
     final step = (source.length / 36).ceil();
     final sampled = <SensorReadingPoint>[];
@@ -77,8 +76,7 @@ class SensorHistoryChart extends StatelessWidget {
     final points = _filteredPoints();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final gridColor = isDark ? AppColors.borderSubtle : AppColors.lightBorder;
-    final labelColor =
-        isDark ? AppColors.textMuted : AppColors.lightTextSecondary;
+    final labelColor = AppColors.mutedInk(context);
 
     if (points.isEmpty) {
       return const SizedBox(
@@ -118,7 +116,7 @@ class SensorHistoryChart extends StatelessWidget {
                   horizontalLines: [
                     HorizontalLine(
                       y: thresholdValue!,
-                      color: AppColors.warning.withValues(alpha: 0.75),
+                      color: AppColors.warning.withValues(alpha: 0.8),
                       strokeWidth: 1.2,
                       dashArray: [5, 4],
                       label: thresholdLabel != null
@@ -147,7 +145,7 @@ class SensorHistoryChart extends StatelessWidget {
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
-                reservedSize: 42,
+                reservedSize: 40,
                 interval: intervalY,
                 getTitlesWidget: (value, meta) {
                   return SideTitleWidget(
@@ -187,7 +185,7 @@ class SensorHistoryChart extends StatelessWidget {
           ),
           lineTouchData: LineTouchData(
             touchTooltipData: LineTouchTooltipData(
-              getTooltipColor: (_) => AppColors.surfaceHighlight,
+              getTooltipColor: (_) => AppColors.ink,
               getTooltipItems: (touchedSpots) {
                 return touchedSpots.map((s) {
                   final idx = s.spotIndex.clamp(0, points.length - 1);
@@ -195,7 +193,7 @@ class SensorHistoryChart extends StatelessWidget {
                   return LineTooltipItem(
                     '${s.y.toStringAsFixed(1)} ${metric.unit}\n$ts',
                     const TextStyle(
-                      color: AppColors.textPrimary,
+                      color: Colors.white,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                     ),
@@ -210,12 +208,12 @@ class SensorHistoryChart extends StatelessWidget {
               isCurved: true,
               curveSmoothness: 0.25,
               color: lineColor,
-              barWidth: 2.3,
+              barWidth: 2.4,
               isStrokeCapRound: true,
               dotData: const FlDotData(show: false),
               belowBarData: BarAreaData(
                 show: true,
-                color: lineColor.withValues(alpha: 0.12),
+                color: lineColor.withValues(alpha: 0.08),
               ),
             ),
           ],

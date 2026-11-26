@@ -55,7 +55,7 @@ class PersistenceService {
     return (
       notifications: prefs.getBool(_notificationsKey) ?? true,
       criticalPopups: prefs.getBool(_popupsKey) ?? true,
-      darkMode: prefs.getBool(_darkModeKey) ?? true,
+      darkMode: prefs.getBool(_darkModeKey) ?? false,
     );
   }
 

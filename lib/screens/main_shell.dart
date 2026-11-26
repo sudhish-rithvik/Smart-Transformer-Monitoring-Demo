@@ -88,12 +88,9 @@ class _MainShellState extends State<MainShell> {
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
+          color: AppColors.cardColor(context),
           border: Border(
-            top: BorderSide(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.borderSubtle
-                  : AppColors.lightBorder,
-            ),
+            top: BorderSide(color: AppColors.borderColor(context)),
           ),
         ),
         child: NavigationBar(
@@ -106,7 +103,7 @@ class _MainShellState extends State<MainShell> {
               label: 'Home',
             ),
             const NavigationDestination(
-              icon: Icon(LucideIcons.barChart3),
+              icon: Icon(LucideIcons.zap),
               label: 'Analytics',
             ),
             NavigationDestination(
@@ -122,13 +119,13 @@ class _MainShellState extends State<MainShell> {
               icon: Badge(
                 isLabelVisible: pendingMaintenance > 0,
                 label: Text('$pendingMaintenance'),
-                backgroundColor: AppColors.accent,
+                backgroundColor: AppColors.ink,
                 child: const Icon(LucideIcons.wrench),
               ),
               label: 'Maintenance',
             ),
             const NavigationDestination(
-              icon: Icon(LucideIcons.user),
+              icon: Icon(LucideIcons.sliders),
               label: 'Profile',
             ),
           ],

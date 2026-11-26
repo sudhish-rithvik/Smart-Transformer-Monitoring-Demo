@@ -146,7 +146,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -159,7 +159,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${pending.length} pending • ${inProgress.length} in progress • ${completed.length} completed',
+                      '${pending.length} pending • ${inProgress.length} active • ${completed.length} done',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
@@ -167,16 +167,27 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                 Row(
                   children: [
                     const DemoModeBadge(compact: true),
-                    const SizedBox(width: 6),
-                    IconButton.filledTonal(
-                      onPressed: () => MaintenanceWorkflowSheet.show(
-                        context,
-                        transformerId: 'TR-004',
-                        defaultIssue: 'Scheduled transformer inspection',
-                        isOilReplenishment: true,
+                    const SizedBox(width: 8),
+                    Material(
+                      color: AppColors.primaryInk(context),
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        onTap: () => MaintenanceWorkflowSheet.show(
+                          context,
+                          transformerId: 'TR-004',
+                          defaultIssue: 'Scheduled transformer inspection',
+                          isOilReplenishment: true,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Padding(
+                          padding: const EdgeInsets.all(9),
+                          child: Icon(
+                            LucideIcons.plus,
+                            size: 18,
+                            color: isDark ? AppColors.background : Colors.white,
+                          ),
+                        ),
                       ),
-                      tooltip: 'New Task',
-                      icon: const Icon(LucideIcons.plus, size: 18),
                     ),
                   ],
                 ),
@@ -184,30 +195,37 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
             ),
           ),
 
-          // Section Selector
+          // Reference-style Capsule Segmented Bar
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<MaintenanceStatus>(
-              segments: [
-                ButtonSegment(
-                  value: MaintenanceStatus.pending,
-                  label: Text('Pending (${pending.length})'),
-                ),
-                ButtonSegment(
-                  value: MaintenanceStatus.inProgress,
-                  label: Text('Active (${inProgress.length})'),
-                ),
-                ButtonSegment(
-                  value: MaintenanceStatus.completed,
-                  label: Text('Done (${completed.length})'),
-                ),
-              ],
-              selected: {_selectedTab},
-              onSelectionChanged: (s) =>
-                  setState(() => _selectedTab = s.first),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: AppColors.cardDecoration(context, radius: 28),
+              child: Row(
+                children: [
+                  _TabPill(
+                    label: 'Pending (${pending.length})',
+                    selected: _selectedTab == MaintenanceStatus.pending,
+                    onTap: () =>
+                        setState(() => _selectedTab = MaintenanceStatus.pending),
+                  ),
+                  _TabPill(
+                    label: 'Active (${inProgress.length})',
+                    selected: _selectedTab == MaintenanceStatus.inProgress,
+                    onTap: () => setState(
+                        () => _selectedTab = MaintenanceStatus.inProgress),
+                  ),
+                  _TabPill(
+                    label: 'Done (${completed.length})',
+                    selected: _selectedTab == MaintenanceStatus.completed,
+                    onTap: () => setState(
+                        () => _selectedTab = MaintenanceStatus.completed),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
           Expanded(
             child: displayed.isEmpty
@@ -215,10 +233,10 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           LucideIcons.clipboardCheck,
                           size: 40,
-                          color: AppColors.textMuted,
+                          color: AppColors.mutedInk(context),
                         ),
                         const SizedBox(height: 10),
                         Text(
@@ -229,9 +247,9 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
                     itemCount: displayed.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final task = displayed[index];
                       final prioColor =
@@ -240,18 +258,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                           Formatters.maintenanceStatusColor(task.status);
 
                       return Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.surface
-                              : AppColors.lightSurface,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isDark
-                                ? AppColors.border
-                                : AppColors.lightBorder,
-                          ),
-                        ),
+                        padding: const EdgeInsets.all(16),
+                        decoration: AppColors.cardDecoration(context, radius: 22),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -259,8 +267,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                               children: [
                                 Text(
                                   '${task.id} • ${task.transformerId}',
-                                  style: const TextStyle(
-                                    color: AppColors.accent,
+                                  style: TextStyle(
+                                    color: AppColors.primaryInk(context),
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -292,10 +300,10 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                             const SizedBox(height: 8),
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   LucideIcons.user,
                                   size: 13,
-                                  color: AppColors.textMuted,
+                                  color: AppColors.mutedInk(context),
                                 ),
                                 const SizedBox(width: 5),
                                 Expanded(
@@ -319,15 +327,13 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                                   ?.copyWith(fontSize: 11.5),
                             ),
                             if (task.remarks.isNotEmpty) ...[
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 10),
                               Container(
                                 width: double.infinity,
-                                padding: const EdgeInsets.all(10),
+                                padding: const EdgeInsets.all(11),
                                 decoration: BoxDecoration(
-                                  color: isDark
-                                      ? AppColors.surfaceElevated
-                                      : AppColors.lightBackground,
-                                  borderRadius: BorderRadius.circular(8),
+                                  color: AppColors.softSurfaceColor(context),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
                                   'Remarks: ${task.remarks}',
@@ -354,13 +360,25 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                                       ),
                                       label: const Text('Start Inspection'),
                                       style: FilledButton.styleFrom(
-                                        backgroundColor: AppColors.accent,
-                                        foregroundColor: Colors.white,
+                                        backgroundColor:
+                                            AppColors.primaryInk(context),
+                                        foregroundColor: isDark
+                                            ? AppColors.background
+                                            : Colors.white,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(20),
+                                        ),
                                       ),
                                     ),
                                   OutlinedButton.icon(
                                     onPressed: () =>
                                         _showRemarksDialog(context, task),
+                                    style: OutlinedButton.styleFrom(
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                    ),
                                     icon: const Icon(
                                       LucideIcons.fileText,
                                       size: 14,
@@ -378,6 +396,9 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                                     style: FilledButton.styleFrom(
                                       backgroundColor: AppColors.healthy,
                                       foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -390,6 +411,51 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TabPill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _TabPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.primaryInk(context)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: selected
+                    ? (isDark ? AppColors.background : Colors.white)
+                    : AppColors.secondaryInk(context),
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
       ),
     );
   }

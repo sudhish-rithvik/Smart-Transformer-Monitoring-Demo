@@ -8,6 +8,7 @@ import '../providers/transformer_provider.dart';
 import '../theme/app_theme.dart';
 import '../utilities/formatters.dart';
 import '../widgets/demo_mode_banner.dart';
+import '../widgets/lora_error_banner.dart';
 import '../widgets/maintenance_workflow_sheet.dart';
 import '../widgets/status_badge.dart';
 import 'transformer_detail_screen.dart';
@@ -70,7 +71,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -93,10 +94,16 @@ class _AlertsScreenState extends State<AlertsScreen> {
             ),
           ),
 
+          if (provider.isConnectionLost)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+              child: LoraErrorBanner(onRetry: provider.resumeSimulation),
+            ),
+
           // Filter Chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Row(
               children: _AlertFilter.values.map((f) {
                 final selected = f == _filter;
@@ -111,7 +118,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
               }).toList(),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
 
           Expanded(
             child: filtered.isEmpty
@@ -138,9 +145,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
                     itemCount: filtered.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final alert = filtered[index];
                       final sevColor = Formatters.severityColor(alert.severity);
@@ -149,19 +156,13 @@ class _AlertsScreenState extends State<AlertsScreen> {
                           isResolved ? AppColors.healthy : sevColor;
 
                       return Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.surface
-                              : AppColors.lightSurface,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isResolved
-                                ? (isDark
-                                    ? AppColors.border
-                                    : AppColors.lightBorder)
-                                : sevColor.withValues(alpha: 0.5),
-                          ),
+                        padding: const EdgeInsets.all(16),
+                        decoration: AppColors.cardDecoration(
+                          context,
+                          radius: 22,
+                          borderOverride: isResolved
+                              ? null
+                              : sevColor.withValues(alpha: 0.45),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,8 +179,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
                                 const SizedBox(width: 8),
                                 Text(
                                   '${alert.id} • ${alert.transformerId}',
-                                  style: const TextStyle(
-                                    color: AppColors.accent,
+                                  style: TextStyle(
+                                    color: AppColors.primaryInk(context),
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -197,7 +198,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                                       ? AppColors.healthy
                                       : (alert.status ==
                                               AlertStatus.acknowledged
-                                          ? AppColors.accent
+                                          ? AppColors.primaryInk(context)
                                           : sevColor),
                                   small: true,
                                 ),
@@ -244,6 +245,11 @@ class _AlertsScreenState extends State<AlertsScreen> {
                                       ),
                                     );
                                   },
+                                  style: OutlinedButton.styleFrom(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                  ),
                                   child: const Text('View Details'),
                                 ),
                                 if (alert.status == AlertStatus.active)
@@ -260,8 +266,14 @@ class _AlertsScreenState extends State<AlertsScreen> {
                                       );
                                     },
                                     style: FilledButton.styleFrom(
-                                      backgroundColor: AppColors.accent,
-                                      foregroundColor: Colors.white,
+                                      backgroundColor:
+                                          AppColors.primaryInk(context),
+                                      foregroundColor: isDark
+                                          ? AppColors.background
+                                          : Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
                                     ),
                                     child: const Text('Acknowledge'),
                                   ),
@@ -279,6 +291,11 @@ class _AlertsScreenState extends State<AlertsScreen> {
                                           : MaintenancePriority.high,
                                       isOilReplenishment:
                                           alert.type == AlertType.lowOilLevel,
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
                                     ),
                                     icon: const Icon(
                                       LucideIcons.wrench,

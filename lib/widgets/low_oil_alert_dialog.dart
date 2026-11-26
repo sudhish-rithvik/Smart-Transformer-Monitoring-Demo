@@ -44,7 +44,7 @@ class LowOilAlertDialog extends StatelessWidget {
       canPop: false,
       child: AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        contentPadding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+        contentPadding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -53,16 +53,13 @@ class LowOilAlertDialog extends StatelessWidget {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(11),
                     decoration: BoxDecoration(
                       color: AppColors.criticalSoft,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: AppColors.critical.withValues(alpha: 0.45),
-                      ),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Icon(
-                      LucideIcons.shieldAlert,
+                      LucideIcons.droplet,
                       color: AppColors.critical,
                       size: 22,
                     ),
@@ -87,6 +84,7 @@ class LowOilAlertDialog extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
                           ),
                         ),
                       ],
@@ -94,14 +92,14 @@ class LowOilAlertDialog extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.border),
+                  color: AppColors.softSurfaceColor(context),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.borderColor(context)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,15 +126,34 @@ class LowOilAlertDialog extends StatelessWidget {
                           child: _LevelBox(
                             label: 'Minimum Configured',
                             value: '$minPercent%',
-                            color: AppColors.textSecondary,
+                            color: AppColors.secondaryInk(context),
                           ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 10),
+                    Container(
+                      height: 10,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: AppColors.pillTrackColor(context),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: (transformer.oilLevel / 100).clamp(0.08, 1.0),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.critical,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Text(
                 'The transformer oil level has dropped below the configured minimum. '
                 'Immediate inspection by qualified maintenance personnel is recommended.',
@@ -145,12 +162,12 @@ class LowOilAlertDialog extends StatelessWidget {
                     ),
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Recommended Actions',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+                  color: AppColors.secondaryInk(context),
                 ),
               ),
               const SizedBox(height: 8),
@@ -163,8 +180,8 @@ class LowOilAlertDialog extends StatelessWidget {
                     children: [
                       Text(
                         '${i + 1}. ',
-                        style: const TextStyle(
-                          color: AppColors.accent,
+                        style: TextStyle(
+                          color: AppColors.primaryInk(context),
                           fontWeight: FontWeight.w700,
                           fontSize: 12.5,
                         ),
@@ -182,7 +199,7 @@ class LowOilAlertDialog extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
@@ -192,14 +209,14 @@ class LowOilAlertDialog extends StatelessWidget {
                         onViewTransformer();
                       },
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.border),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        foregroundColor: AppColors.primaryInk(context),
+                        side: BorderSide(color: AppColors.borderColor(context)),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(24),
                         ),
                       ),
-                      child: const Text('View Transformer'),
+                      child: const Text('View Unit'),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -212,9 +229,9 @@ class LowOilAlertDialog extends StatelessWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.critical,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(24),
                         ),
                       ),
                       child: const Text('Acknowledge Alert'),
@@ -246,8 +263,8 @@ class _LevelBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(8),
+        color: AppColors.cardColor(context),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

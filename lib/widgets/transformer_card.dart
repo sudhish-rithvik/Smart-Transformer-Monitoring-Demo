@@ -4,7 +4,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../models/transformer_model.dart';
 import '../theme/app_theme.dart';
 import '../utilities/formatters.dart';
-import 'status_badge.dart';
 
 class TransformerCard extends StatelessWidget {
   final TransformerModel transformer;
@@ -18,142 +17,178 @@ class TransformerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = Formatters.healthColor(transformer.health);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? AppColors.surface : AppColors.lightSurface;
-    final borderColor = transformer.health == HealthStatus.healthy
-        ? (isDark ? AppColors.border : AppColors.lightBorder)
-        : statusColor.withValues(alpha: 0.55);
+    final isOffline =
+        transformer.connectivity == ConnectivityStatus.disconnected;
+    final statusColor = isOffline
+        ? AppColors.critical
+        : Formatters.healthColor(transformer.health);
+    final isHealthy = !isOffline && transformer.health == HealthStatus.healthy;
+    final isTempAlert = !isOffline && transformer.temperature >= 40.0;
+    final isVoltAlert = !isOffline &&
+        (transformer.voltage > 240.0 || transformer.voltage < 220.0);
+    final isOilAlert = !isOffline && transformer.oilLevel < 40.0;
 
     return Material(
-      color: cardColor,
-      borderRadius: BorderRadius.circular(14),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(24),
         child: Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: borderColor),
+          padding: const EdgeInsets.all(16),
+          decoration: AppColors.cardDecoration(
+            context,
+            radius: 24,
+            borderOverride:
+                isHealthy ? null : statusColor.withValues(alpha: 0.45),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.softSurfaceColor(context),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
-                      LucideIcons.zap,
+                      isOffline ? LucideIcons.wifiOff : LucideIcons.zap,
                       size: 19,
-                      color: statusColor,
+                      color: isOffline
+                          ? AppColors.critical
+                          : AppColors.primaryInk(context),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Text(
-                              transformer.id,
-                              style: const TextStyle(
-                                color: AppColors.accent,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.4,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '• ${transformer.ratingKva} kVA',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
+                        Text(
+                          '${transformer.id} • ${transformer.ratingKva} kVA',
+                          style: TextStyle(
+                            color: AppColors.secondaryInk(context),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                        const SizedBox(height: 2),
                         Text(
                           transformer.name,
                           style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            const Icon(
-                              LucideIcons.mapPin,
-                              size: 12,
-                              color: AppColors.textMuted,
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                transformer.location,
-                                style: Theme.of(context).textTheme.bodySmall,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  StatusBadge(
-                    label: transformer.health.label,
-                    color: statusColor,
-                    small: true,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isHealthy
+                          ? AppColors.primaryInk(context)
+                          : statusColor,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          isOffline ? 'Offline' : transformer.health.label,
+                          style: TextStyle(
+                            color: isHealthy &&
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                ? AppColors.background
+                                : Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: isHealthy &&
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                ? AppColors.background
+                                : Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    LucideIcons.mapPin,
+                    size: 12,
+                    color: AppColors.mutedInk(context),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      transformer.location,
+                      style: Theme.of(context).textTheme.bodySmall,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
-                  vertical: 10,
+                  vertical: 9,
                 ),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.surfaceElevated
-                      : AppColors.lightBackground,
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppColors.softSurfaceColor(context),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
                   children: [
                     Expanded(
-                      child: _MiniMetric(
+                      child: _SensorPillItem(
                         icon: LucideIcons.thermometer,
                         label: 'Temp',
-                        value: '${transformer.temperature.toStringAsFixed(1)}°C',
-                        isAlert: transformer.temperature >= 40.0,
+                        value:
+                            '${transformer.temperature.toStringAsFixed(1)}°C',
+                        isAlert: isTempAlert,
                         alertColor: AppColors.warning,
+                        isOffline: isOffline,
                       ),
                     ),
-                    _VerticalDivider(isDark: isDark),
+                    _VertSep(),
                     Expanded(
-                      child: _MiniMetric(
+                      child: _SensorPillItem(
                         icon: LucideIcons.activity,
                         label: 'Voltage',
                         value: '${transformer.voltage.toStringAsFixed(0)} V',
-                        isAlert: transformer.voltage > 240.0 ||
-                            transformer.voltage < 220.0,
+                        isAlert: isVoltAlert,
                         alertColor: AppColors.warning,
+                        isOffline: isOffline,
                       ),
                     ),
-                    _VerticalDivider(isDark: isDark),
+                    _VertSep(),
                     Expanded(
-                      child: _MiniMetric(
+                      child: _SensorPillItem(
                         icon: LucideIcons.droplet,
-                        label: 'Oil Level',
+                        label: 'Oil',
                         value: '${transformer.oilLevel.toStringAsFixed(0)}%',
-                        isAlert: transformer.oilLevel < 40.0,
+                        isAlert: isOilAlert,
                         alertColor: AppColors.critical,
+                        isOffline: isOffline,
                       ),
                     ),
                   ],
@@ -162,38 +197,40 @@ class TransformerCard extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(
-                    LucideIcons.wifi,
-                    size: 13,
-                    color: AppColors.healthy,
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color:
+                          isOffline ? AppColors.critical : AppColors.healthy,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 6),
                   Text(
-                    transformer.connectivity.label,
-                    style: const TextStyle(
-                      color: AppColors.healthy,
+                    isOffline ? 'Node unreachable' : transformer.connectivity.label,
+                    style: TextStyle(
+                      color: isOffline
+                          ? AppColors.critical
+                          : AppColors.secondaryInk(context),
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   const Spacer(),
-                  const Icon(
-                    LucideIcons.clock,
-                    size: 12,
-                    color: AppColors.textMuted,
-                  ),
-                  const SizedBox(width: 4),
                   Text(
-                    'Updated ${Formatters.timeHms(transformer.lastUpdated)}',
+                    isOffline
+                        ? '0 active nodes'
+                        : 'Updated ${Formatters.timeHms(transformer.lastUpdated)}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           fontSize: 11,
                         ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
+                  Icon(
                     LucideIcons.chevronRight,
                     size: 15,
-                    color: AppColors.textMuted,
+                    color: AppColors.mutedInk(context),
                   ),
                 ],
               ),
@@ -205,19 +242,21 @@ class TransformerCard extends StatelessWidget {
   }
 }
 
-class _MiniMetric extends StatelessWidget {
+class _SensorPillItem extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
   final bool isAlert;
   final Color alertColor;
+  final bool isOffline;
 
-  const _MiniMetric({
+  const _SensorPillItem({
     required this.icon,
     required this.label,
     required this.value,
     required this.isAlert,
     required this.alertColor,
+    required this.isOffline,
   });
 
   @override
@@ -227,12 +266,27 @@ class _MiniMetric extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            if (isAlert) ...[
+              Container(
+                width: 5,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: alertColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
             Icon(
               icon,
               size: 12,
-              color: isAlert ? alertColor : AppColors.textSecondary,
+              color: isAlert
+                  ? alertColor
+                  : (isOffline
+                      ? AppColors.mutedInk(context)
+                      : AppColors.secondaryInk(context)),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 3),
             Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -245,9 +299,13 @@ class _MiniMetric extends StatelessWidget {
         Text(
           value,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: 14.5,
             fontWeight: FontWeight.w700,
-            color: isAlert ? alertColor : null,
+            color: isAlert
+                ? alertColor
+                : (isOffline
+                    ? AppColors.mutedInk(context)
+                    : AppColors.primaryInk(context)),
           ),
         ),
       ],
@@ -255,17 +313,13 @@ class _MiniMetric extends StatelessWidget {
   }
 }
 
-class _VerticalDivider extends StatelessWidget {
-  final bool isDark;
-
-  const _VerticalDivider({required this.isDark});
-
+class _VertSep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
       width: 1,
-      height: 28,
-      color: isDark ? AppColors.border : AppColors.lightBorder,
+      height: 26,
+      color: AppColors.borderColor(context),
     );
   }
 }

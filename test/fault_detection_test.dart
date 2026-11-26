@@ -94,5 +94,33 @@ void main() {
 
       dataSource.dispose();
     });
+
+    test('pause zeroes readings & marks offline, resume restores demo mode',
+        () {
+      final dataSource = MockTransformerDataSource(service);
+      dataSource.start();
+      expect(dataSource.isRunning, isTrue);
+
+      dataSource.pause();
+      expect(dataSource.isRunning, isFalse);
+      for (final t in dataSource.currentTransformers) {
+        expect(t.temperature, 0.0);
+        expect(t.voltage, 0.0);
+        expect(t.oilLevel, 0.0);
+        expect(t.connectivity, ConnectivityStatus.disconnected);
+      }
+
+      dataSource.resume();
+      expect(dataSource.isRunning, isTrue);
+      final tr001 = dataSource.currentTransformers
+          .firstWhere((t) => t.id == 'TR-001');
+      final tr004 = dataSource.currentTransformers
+          .firstWhere((t) => t.id == 'TR-004');
+      expect(tr001.connectivity, ConnectivityStatus.connected);
+      expect(tr001.voltage, greaterThan(200));
+      expect(tr004.oilLevel, greaterThan(0));
+
+      dataSource.dispose();
+    });
   });
 }

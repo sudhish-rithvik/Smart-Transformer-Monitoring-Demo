@@ -13,6 +13,8 @@ class MetricTile extends StatelessWidget {
   final IconData icon;
   final HealthStatus status;
   final double progress;
+  final bool selected;
+  final VoidCallback? onTap;
 
   const MetricTile({
     super.key,
@@ -23,95 +25,117 @@ class MetricTile extends StatelessWidget {
     required this.icon,
     required this.status,
     required this.progress,
+    this.selected = false,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = Formatters.healthColor(status);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? AppColors.surface : AppColors.lightSurface;
-    final borderColor =
-        status == HealthStatus.healthy
-            ? (isDark ? AppColors.border : AppColors.lightBorder)
-            : color.withValues(alpha: 0.55);
+    final statusColor = Formatters.healthColor(status);
+    final barColor = status == HealthStatus.healthy
+        ? AppColors.primaryInk(context)
+        : statusColor;
+    final borderColor = selected
+        ? AppColors.primaryInk(context)
+        : (status == HealthStatus.healthy
+            ? null
+            : statusColor.withValues(alpha: 0.45));
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, size: 17, color: color),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-              ),
-              StatusBadge(label: status.label, color: color, small: true),
-            ],
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Container(
+          padding: const EdgeInsets.all(15),
+          decoration: AppColors.cardDecoration(
+            context,
+            radius: 22,
+            borderOverride: borderColor,
           ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  color: isDark
-                      ? AppColors.textPrimary
-                      : AppColors.lightTextPrimary,
-                  letterSpacing: -0.5,
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppColors.softSurfaceColor(context),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, size: 17, color: barColor),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ),
+                  StatusBadge(
+                    label: status.label,
+                    color: statusColor,
+                    small: true,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 27,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primaryInk(context),
+                      letterSpacing: -0.6,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    unit,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              // Pill progress bar matching reference energy bar
+              Container(
+                height: 10,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: AppColors.pillTrackColor(context),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: progress.clamp(0.06, 1.0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: barColor,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(height: 8),
               Text(
-                unit,
+                'Normal: $normalRange',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 11.5,
                     ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              minHeight: 6,
-              backgroundColor:
-                  isDark ? AppColors.surfaceHighlight : AppColors.lightBorder,
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Normal: $normalRange',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontSize: 11.5,
-                ),
-          ),
-        ],
+        ),
       ),
     );
   }

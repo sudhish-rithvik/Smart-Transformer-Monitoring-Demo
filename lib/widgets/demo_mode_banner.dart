@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:provider/provider.dart';
 
 import '../constants/app_constants.dart';
+import '../providers/transformer_provider.dart';
 import '../theme/app_theme.dart';
 
 class DemoModeBadge extends StatelessWidget {
@@ -11,32 +12,46 @@ class DemoModeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isOffline = context.select<TransformerProvider, bool>(
+      (p) => p.isConnectionLost,
+    );
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 8 : 10,
         vertical: compact ? 3 : 4,
       ),
       decoration: BoxDecoration(
-        color: AppColors.accentSoft,
+        color: isOffline
+            ? AppColors.criticalSoft
+            : (isDark ? AppColors.surfaceHighlight : AppColors.lightPillTrack),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.accent.withValues(alpha: 0.45),
+          color: isOffline
+              ? AppColors.critical.withValues(alpha: 0.45)
+              : AppColors.borderColor(context),
         ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            LucideIcons.radio,
-            size: 12,
-            color: AppColors.accent,
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: isOffline ? AppColors.critical : AppColors.healthy,
+              shape: BoxShape.circle,
+            ),
           ),
           const SizedBox(width: 5),
           Text(
-            AppConstants.demoBadgeLabel,
+            isOffline ? 'LORA OFFLINE' : AppConstants.demoBadgeLabel,
             style: TextStyle(
-              color: AppColors.accent,
-              fontSize: compact ? 10 : 11,
+              color: isOffline
+                  ? AppColors.critical
+                  : AppColors.primaryInk(context),
+              fontSize: compact ? 9.5 : 10.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
             ),

@@ -18,6 +18,7 @@ class MockTransformerDataSource implements TransformerDataSource {
   bool _disposed = false;
 
   late List<TransformerModel> _transformers;
+  List<TransformerModel>? _pausedSnapshot;
   // Tracks whether a transformer has been restored/repaired in the current session.
   final Map<String, bool> _highVoltageFaultActive = {};
   final Map<String, bool> _lowOilFaultActive = {};
@@ -215,16 +216,42 @@ class MockTransformerDataSource implements TransformerDataSource {
     _timer?.cancel();
     _timer = null;
     _isRunning = false;
+    _pausedSnapshot ??= List<TransformerModel>.from(_transformers);
+    final now = DateTime.now();
+    _transformers = _transformers
+        .map(
+          (t) => t.copyWith(
+            temperature: 0.0,
+            voltage: 0.0,
+            oilLevel: 0.0,
+            connectivity: ConnectivityStatus.disconnected,
+            lastUpdated: now,
+          ),
+        )
+        .toList();
     _emit();
   }
 
   @override
   void resume() {
+    if (_pausedSnapshot != null) {
+      final now = DateTime.now();
+      _transformers = _pausedSnapshot!
+          .map(
+            (t) => t.copyWith(
+              connectivity: ConnectivityStatus.connected,
+              lastUpdated: now,
+            ),
+          )
+          .toList();
+      _pausedSnapshot = null;
+    }
     start();
   }
 
   @override
   void reset() {
+    _pausedSnapshot = null;
     _initDemoState();
     _emit();
   }

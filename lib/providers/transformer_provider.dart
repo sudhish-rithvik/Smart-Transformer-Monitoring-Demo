@@ -23,7 +23,8 @@ class TransformerProvider extends ChangeNotifier {
 
   bool _notificationsEnabled = true;
   bool _criticalPopupsEnabled = true;
-  bool _isDarkMode = true;
+  bool _isDarkMode = false;
+  bool _isNetworkDisconnected = false;
   bool _lowOilPopupShownThisSession = false;
   int _taskCounter = 3;
 
@@ -108,11 +109,13 @@ class TransformerProvider extends ChangeNotifier {
 
   void _onTelemetryUpdate(List<TransformerModel> updated) {
     _transformers = updated;
-    _alerts = _faultService.reconcileAlerts(
-      transformers: _transformers,
-      existingAlerts: _alerts,
-    );
-    _persistence.saveAlerts(_alerts);
+    if (!_isNetworkDisconnected) {
+      _alerts = _faultService.reconcileAlerts(
+        transformers: _transformers,
+        existingAlerts: _alerts,
+      );
+      _persistence.saveAlerts(_alerts);
+    }
     notifyListeners();
   }
 
@@ -122,49 +125,57 @@ class TransformerProvider extends ChangeNotifier {
   List<MaintenanceTask> get tasks => List.unmodifiable(_tasks);
 
   bool get isSimulationRunning => _dataSource.isRunning;
+  bool get isConnectionLost => _isNetworkDisconnected;
   bool get notificationsEnabled => _notificationsEnabled;
   bool get criticalPopupsEnabled => _criticalPopupsEnabled;
   bool get isDarkMode => _isDarkMode;
 
-  int get totalCount => _transformers.length;
-  int get healthyCount =>
-      _transformers.where((t) => t.health == HealthStatus.healthy).length;
-  int get warningCount =>
-      _transformers.where((t) => t.health == HealthStatus.warning).length;
-  int get criticalCount =>
-      _transformers.where((t) => t.health == HealthStatus.critical).length;
+  int get totalCount => _isNetworkDisconnected ? 0 : _transformers.length;
+  int get fleetSize => _transformers.length;
+  int get healthyCount => _isNetworkDisconnected
+      ? 0
+      : _transformers.where((t) => t.health == HealthStatus.healthy).length;
+  int get warningCount => _isNetworkDisconnected
+      ? 0
+      : _transformers.where((t) => t.health == HealthStatus.warning).length;
+  int get criticalCount => _isNetworkDisconnected
+      ? 0
+      : _transformers.where((t) => t.health == HealthStatus.critical).length;
 
-  int get activeAlertCount =>
-      _alerts.where((a) => a.status == AlertStatus.active).length;
+  int get activeAlertCount => _isNetworkDisconnected
+      ? 0
+      : _alerts.where((a) => a.status == AlertStatus.active).length;
 
-  int get openAlertCount =>
-      _alerts.where((a) => a.status != AlertStatus.resolved).length;
+  int get openAlertCount => _isNetworkDisconnected
+      ? 0
+      : _alerts.where((a) => a.status != AlertStatus.resolved).length;
 
   DateTime get lastSimulationUpdate => _transformers.isNotEmpty
       ? _transformers.first.lastUpdated
       : DateTime.now();
 
   double get averageTemperature {
-    if (_transformers.isEmpty) return 0;
+    if (_isNetworkDisconnected || _transformers.isEmpty) return 0;
     final sum = _transformers.fold<double>(0, (s, t) => s + t.temperature);
     return sum / _transformers.length;
   }
 
   double get averageVoltage {
-    if (_transformers.isEmpty) return 0;
+    if (_isNetworkDisconnected || _transformers.isEmpty) return 0;
     final sum = _transformers.fold<double>(0, (s, t) => s + t.voltage);
     return sum / _transformers.length;
   }
 
   double get lowestOilLevel {
-    if (_transformers.isEmpty) return 0;
+    if (_isNetworkDisconnected || _transformers.isEmpty) return 0;
     return _transformers
         .map((t) => t.oilLevel)
         .reduce((a, b) => a < b ? a : b);
   }
 
-  int get abnormalTransformerCount =>
-      _transformers.where((t) => t.health != HealthStatus.healthy).length;
+  int get abnormalTransformerCount => _isNetworkDisconnected
+      ? 0
+      : _transformers.where((t) => t.health != HealthStatus.healthy).length;
 
   List<MaintenanceTask> get pendingTasks =>
       _tasks.where((t) => t.status == MaintenanceStatus.pending).toList();
@@ -296,30 +307,39 @@ class TransformerProvider extends ChangeNotifier {
 
   // Simulation Controls
   void pauseSimulation() {
+    _isNetworkDisconnected = true;
     _dataSource.pause();
     notifyListeners();
   }
 
   void resumeSimulation() {
+    _isNetworkDisconnected = false;
     _dataSource.resume();
     notifyListeners();
   }
 
   void triggerHighVoltageScenario([String transformerId = 'TR-003']) {
+    _isNetworkDisconnected = false;
+    if (!_dataSource.isRunning) _dataSource.resume();
     _dataSource.triggerHighVoltageScenario(transformerId);
   }
 
   void triggerLowOilScenario([String transformerId = 'TR-004']) {
+    _isNetworkDisconnected = false;
     _lowOilPopupShownThisSession = false;
+    if (!_dataSource.isRunning) _dataSource.resume();
     _dataSource.triggerLowOilScenario(transformerId);
   }
 
   void restoreHealthyCondition([String transformerId = 'TR-004']) {
+    _isNetworkDisconnected = false;
+    if (!_dataSource.isRunning) _dataSource.resume();
     _dataSource.restoreHealthyCondition(transformerId);
   }
 
   Future<void> resetDemo() async {
     await _persistence.clearDemoData();
+    _isNetworkDisconnected = false;
     _lowOilPopupShownThisSession = false;
     _taskCounter = 3;
     _dataSource.reset();

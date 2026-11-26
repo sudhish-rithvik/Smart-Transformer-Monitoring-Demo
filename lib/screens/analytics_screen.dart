@@ -9,6 +9,7 @@ import '../providers/transformer_provider.dart';
 import '../theme/app_theme.dart';
 import '../utilities/formatters.dart';
 import '../widgets/demo_mode_banner.dart';
+import '../widgets/lora_error_banner.dart';
 import '../widgets/sensor_history_chart.dart';
 
 class AnalyticsScreen extends StatefulWidget {
@@ -28,11 +29,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final transformers = provider.transformers;
     final selectedTransformer =
         provider.getById(_selectedTransformerId) ?? transformers.first;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryInk = AppColors.primaryInk(context);
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -44,7 +45,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               const DemoModeBadge(compact: true),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
+
+          if (provider.isConnectionLost) ...[
+            LoraErrorBanner(onRetry: provider.resumeSimulation),
+            const SizedBox(height: 14),
+          ],
 
           // Summary KPI Grid
           GridView.count(
@@ -59,7 +65,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 label: 'Avg Temperature',
                 value: '${provider.averageTemperature.toStringAsFixed(1)} °C',
                 icon: LucideIcons.thermometer,
-                color: AppColors.accent,
+                color: primaryInk,
               ),
               _KpiCard(
                 label: 'Avg Voltage',
@@ -77,7 +83,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               ),
               _KpiCard(
                 label: 'Abnormal Units',
-                value: '${provider.abnormalTransformerCount} / ${provider.totalCount}',
+                value:
+                    '${provider.abnormalTransformerCount} / ${provider.totalCount}',
                 icon: LucideIcons.alertTriangle,
                 color: provider.abnormalTransformerCount > 0
                     ? AppColors.warning
@@ -85,9 +92,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
 
-          // Comparison Bar Charts
           Text(
             'Cross-Transformer Comparison',
             style: Theme.of(context).textTheme.titleMedium,
@@ -99,9 +105,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             maxY: 55,
             valueExtractor: (t) => t.temperature,
             barColorExtractor: (t) =>
-                t.temperature >= 40 ? AppColors.warning : AppColors.accent,
+                t.temperature >= 40 ? AppColors.warning : primaryInk,
             unit: '°C',
-            isDark: isDark,
           ),
           const SizedBox(height: 12),
           _ComparisonBarCard(
@@ -109,12 +114,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             transformers: transformers,
             maxY: 290,
             valueExtractor: (t) => t.voltage,
-            barColorExtractor: (t) =>
-                (t.voltage > 240 || t.voltage < 220)
-                    ? AppColors.warning
-                    : AppColors.accent,
+            barColorExtractor: (t) => (t.voltage > 240 || t.voltage < 220)
+                ? AppColors.warning
+                : primaryInk,
             unit: 'V',
-            isDark: isDark,
           ),
           const SizedBox(height: 12),
           _ComparisonBarCard(
@@ -124,13 +127,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             valueExtractor: (t) => t.oilLevel,
             barColorExtractor: (t) => t.oilLevel < 40
                 ? AppColors.critical
-                : (t.oilLevel <= 60 ? AppColors.warning : AppColors.healthy),
+                : (t.oilLevel <= 60 ? AppColors.warning : primaryInk),
             unit: '%',
-            isDark: isDark,
           ),
           const SizedBox(height: 22),
 
-          // Individual Transformer History
           Text(
             'Individual Sensor History',
             style: Theme.of(context).textTheme.titleMedium,
@@ -173,12 +174,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           const SizedBox(height: 12),
           _HistoryContainer(
             title: '${selectedTransformer.id} – Temperature (°C)',
-            isDark: isDark,
             child: SensorHistoryChart(
               history: selectedTransformer.history,
               metric: SensorChartMetric.temperature,
               timeRange: _selectedRange,
-              lineColor: AppColors.accent,
+              lineColor: primaryInk,
               thresholdValue: SensorThresholds.tempWarningMin,
               thresholdLabel: '40°C',
             ),
@@ -186,7 +186,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           const SizedBox(height: 12),
           _HistoryContainer(
             title: '${selectedTransformer.id} – Voltage (V)',
-            isDark: isDark,
             child: SensorHistoryChart(
               history: selectedTransformer.history,
               metric: SensorChartMetric.voltage,
@@ -199,7 +198,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           const SizedBox(height: 12),
           _HistoryContainer(
             title: '${selectedTransformer.id} – Oil Level (%)',
-            isDark: isDark,
             child: SensorHistoryChart(
               history: selectedTransformer.history,
               metric: SensorChartMetric.oilLevel,
@@ -230,23 +228,16 @@ class _KpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.surface : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? AppColors.border : AppColors.lightBorder,
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+      decoration: AppColors.cardDecoration(context, radius: 20),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(8),
+              color: AppColors.softSurfaceColor(context),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, size: 17, color: color),
           ),
@@ -287,7 +278,6 @@ class _ComparisonBarCard extends StatelessWidget {
   final double Function(TransformerModel) valueExtractor;
   final Color Function(TransformerModel) barColorExtractor;
   final String unit;
-  final bool isDark;
 
   const _ComparisonBarCard({
     required this.title,
@@ -296,24 +286,17 @@ class _ComparisonBarCard extends StatelessWidget {
     required this.valueExtractor,
     required this.barColorExtractor,
     required this.unit,
-    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final gridColor = isDark ? AppColors.borderSubtle : AppColors.lightBorder;
-    final labelColor =
-        isDark ? AppColors.textMuted : AppColors.lightTextSecondary;
+    final labelColor = AppColors.mutedInk(context);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 16, 12),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.surface : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? AppColors.border : AppColors.lightBorder,
-        ),
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      decoration: AppColors.cardDecoration(context, radius: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -382,13 +365,13 @@ class _ComparisonBarCard extends StatelessWidget {
                 ),
                 barTouchData: BarTouchData(
                   touchTooltipData: BarTouchTooltipData(
-                    getTooltipColor: (_) => AppColors.surfaceHighlight,
+                    getTooltipColor: (_) => AppColors.ink,
                     getTooltipItem: (group, groupIndex, rod, rodIndex) {
                       final tr = transformers[group.x];
                       return BarTooltipItem(
                         '${tr.id}: ${rod.toY.toStringAsFixed(1)} $unit',
                         const TextStyle(
-                          color: AppColors.textPrimary,
+                          color: Colors.white,
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),
@@ -406,7 +389,7 @@ class _ComparisonBarCard extends StatelessWidget {
                         color: barColorExtractor(tr),
                         width: 24,
                         borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(6),
+                          top: Radius.circular(10),
                         ),
                       ),
                     ],
@@ -423,26 +406,18 @@ class _ComparisonBarCard extends StatelessWidget {
 
 class _HistoryContainer extends StatelessWidget {
   final String title;
-  final bool isDark;
   final Widget child;
 
   const _HistoryContainer({
     required this.title,
-    required this.isDark,
     required this.child,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 16, 10),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.surface : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? AppColors.border : AppColors.lightBorder,
-        ),
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      decoration: AppColors.cardDecoration(context, radius: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

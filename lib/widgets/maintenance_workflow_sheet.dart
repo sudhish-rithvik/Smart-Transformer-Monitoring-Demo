@@ -31,9 +31,9 @@ class MaintenanceWorkflowSheet extends StatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceElevated,
+      backgroundColor: AppColors.cardColor(context),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (_) => MaintenanceWorkflowSheet(
         transformerId: transformerId,
@@ -78,7 +78,7 @@ class _MaintenanceWorkflowSheetState extends State<MaintenanceWorkflowSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 18, 20, 20 + bottomInset),
+      padding: EdgeInsets.fromLTRB(22, 20, 22, 24 + bottomInset),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -86,10 +86,17 @@ class _MaintenanceWorkflowSheetState extends State<MaintenanceWorkflowSheet> {
           children: [
             Row(
               children: [
-                const Icon(
-                  LucideIcons.wrench,
-                  color: AppColors.accent,
-                  size: 20,
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.softSurfaceColor(context),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    LucideIcons.wrench,
+                    color: AppColors.primaryInk(context),
+                    size: 18,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -104,7 +111,7 @@ class _MaintenanceWorkflowSheetState extends State<MaintenanceWorkflowSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Text(
               'Issue Description',
               style: Theme.of(context).textTheme.bodySmall,
@@ -115,10 +122,10 @@ class _MaintenanceWorkflowSheetState extends State<MaintenanceWorkflowSheet> {
               maxLines: 2,
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surface,
+                fillColor: AppColors.softSurfaceColor(context),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: AppColors.borderColor(context)),
                 ),
               ),
             ),
@@ -130,13 +137,13 @@ class _MaintenanceWorkflowSheetState extends State<MaintenanceWorkflowSheet> {
             const SizedBox(height: 6),
             DropdownButtonFormField<String>(
               value: _selectedEngineer,
-              dropdownColor: AppColors.surfaceElevated,
+              dropdownColor: AppColors.cardColor(context),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surface,
+                fillColor: AppColors.softSurfaceColor(context),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: AppColors.borderColor(context)),
                 ),
               ),
               items: AppConstants.engineers
@@ -184,10 +191,10 @@ class _MaintenanceWorkflowSheetState extends State<MaintenanceWorkflowSheet> {
               decoration: InputDecoration(
                 hintText: 'Add initial field instructions or notes...',
                 filled: true,
-                fillColor: AppColors.surface,
+                fillColor: AppColors.softSurfaceColor(context),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: AppColors.borderColor(context)),
                 ),
               ),
             ),
@@ -236,11 +243,14 @@ class _MaintenanceWorkflowSheetState extends State<MaintenanceWorkflowSheet> {
                 icon: const Icon(LucideIcons.clipboardCheck, size: 17),
                 label: const Text('Create Inspection Task'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  backgroundColor: AppColors.primaryInk(context),
+                  foregroundColor:
+                      Theme.of(context).brightness == Brightness.dark
+                          ? AppColors.background
+                          : Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(24),
                   ),
                 ),
               ),

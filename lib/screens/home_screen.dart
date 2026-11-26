@@ -8,11 +8,13 @@ import '../providers/transformer_provider.dart';
 import '../theme/app_theme.dart';
 import '../utilities/formatters.dart';
 import '../widgets/demo_mode_banner.dart';
+import '../widgets/lora_error_banner.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/transformer_card.dart';
+import '../widgets/transformer_illustration.dart';
 import 'transformer_detail_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenAlerts;
   final VoidCallback onOpenProfile;
 
@@ -23,38 +25,126 @@ class HomeScreen extends StatelessWidget {
   });
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String _selectedFilter = 'All Units';
+
+  @override
   Widget build(BuildContext context) {
     final provider = context.watch<TransformerProvider>();
     final transformers = provider.transformers;
     final recentAlerts = provider.alerts.take(4).toList();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final filterTabs = [
+      'All Units',
+      ...transformers.map((t) => t.id),
+    ];
+
+    final filteredTransformers = _selectedFilter == 'All Units'
+        ? transformers
+        : transformers.where((t) => t.id == _selectedFilter).toList();
+
+    final healthyRatio = provider.totalCount > 0
+        ? provider.healthyCount / provider.totalCount
+        : 0.0;
 
     return SafeArea(
       child: CustomScrollView(
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
-                // Header
+                // Minimalist Top Navigation Strip (matching reference)
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentSoft,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppColors.accent.withValues(alpha: 0.4),
+                    GestureDetector(
+                      onTap: widget.onOpenProfile,
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          LucideIcons.alignLeft,
+                          size: 20,
+                          color: AppColors.primaryInk(context),
                         ),
                       ),
-                      child: const Icon(
-                        LucideIcons.shieldCheck,
-                        color: AppColors.accent,
-                        size: 22,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: filterTabs.map((tab) {
+                            final selected = tab == _selectedFilter;
+                            return GestureDetector(
+                              onTap: () =>
+                                  setState(() => _selectedFilter = tab),
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 10),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      tab,
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: selected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: selected
+                                            ? AppColors.primaryInk(context)
+                                            : AppColors.mutedInk(context),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 180),
+                                      height: 2,
+                                      width: selected ? 18 : 0,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primaryInk(context),
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    IconButton(
+                      onPressed: widget.onOpenAlerts,
+                      tooltip: 'Alerts',
+                      icon: Badge(
+                        isLabelVisible: provider.activeAlertCount > 0,
+                        label: Text('${provider.activeAlertCount}'),
+                        backgroundColor: AppColors.critical,
+                        child: Icon(
+                          LucideIcons.bell,
+                          size: 20,
+                          color: AppColors.primaryInk(context),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Hero Welcome Section + Monochrome Vector Art
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,92 +152,206 @@ class HomeScreen extends StatelessWidget {
                           Row(
                             children: [
                               Text(
-                                AppConstants.appName,
-                                style: Theme.of(context).textTheme.headlineSmall,
+                                'Welcome Back',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.secondaryInk(context),
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                               const SizedBox(width: 8),
                               const DemoModeBadge(compact: true),
                             ],
                           ),
+                          const SizedBox(height: 3),
+                          Text(
+                            AppConstants.defaultUserName,
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
                           const SizedBox(height: 2),
                           Text(
-                            'Welcome, ${AppConstants.defaultUserName} • ${AppConstants.defaultUserRole}',
+                            '${AppConstants.appName} • ${AppConstants.defaultUserRole}',
                             style: Theme.of(context).textTheme.bodySmall,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
                     ),
-                    IconButton(
-                      onPressed: onOpenAlerts,
-                      tooltip: 'Alerts',
-                      icon: Badge(
-                        isLabelVisible: provider.activeAlertCount > 0,
-                        label: Text('${provider.activeAlertCount}'),
-                        backgroundColor: AppColors.critical,
-                        child: const Icon(LucideIcons.bell, size: 21),
+                    const SizedBox(width: 8),
+                    const TransformerHeroIllustration(),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                if (provider.isConnectionLost) ...[
+                  LoraErrorBanner(onRetry: provider.resumeSimulation),
+                  const SizedBox(height: 14),
+                ],
+
+                // System Overview Pill Card (matching "Estimated energy expenses" card)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: AppColors.cardDecoration(context, radius: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: AppColors.softSurfaceColor(context),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              LucideIcons.zap,
+                              size: 16,
+                              color: AppColors.primaryInk(context),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'System Health Overview',
+                                  style: Theme.of(context).textTheme.titleMedium,
+                                ),
+                                Text(
+                                  'Live monitoring across ${provider.totalCount} substations',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            LucideIcons.moreHorizontal,
+                            size: 18,
+                            color: AppColors.mutedInk(context),
+                          ),
+                        ],
                       ),
-                    ),
-                    IconButton(
-                      onPressed: onOpenProfile,
-                      tooltip: 'Profile & Settings',
-                      icon: const CircleAvatar(
-                        radius: 15,
-                        backgroundColor: AppColors.surfaceHighlight,
-                        child: Icon(
-                          LucideIcons.user,
-                          size: 16,
-                          color: AppColors.textPrimary,
+                      const SizedBox(height: 14),
+
+                      // Signature pill progress bar from reference
+                      Container(
+                        height: 44,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: AppColors.pillTrackColor(context),
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: Stack(
+                          children: [
+                            if (!provider.isConnectionLost)
+                              FractionallySizedBox(
+                                widthFactor: healthyRatio.clamp(0.18, 1.0),
+                                child: Container(
+                                  height: 44,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryInk(context),
+                                    borderRadius: BorderRadius.circular(22),
+                                  ),
+                                  child: Align(
+                                    alignment: Alignment.centerRight,
+                                    child: Container(
+                                      width: 2.5,
+                                      height: 16,
+                                      decoration: BoxDecoration(
+                                        color: Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? AppColors.background
+                                            : Colors.white,
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Positioned.fill(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      '${provider.healthyCount}/${provider.totalCount} Healthy',
+                                      style: TextStyle(
+                                        color: provider.isConnectionLost
+                                            ? AppColors.primaryInk(context)
+                                            : (Theme.of(context).brightness ==
+                                                    Brightness.dark
+                                                ? AppColors.background
+                                                : Colors.white),
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${provider.warningCount} Warn • ${provider.criticalCount} Crit',
+                                      style: TextStyle(
+                                        color: AppColors.primaryInk(context),
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
+                      const SizedBox(height: 14),
 
-                // System Overview (4 dynamic stat cards)
-                Text(
-                  'System Overview',
-                  style: Theme.of(context).textTheme.titleMedium,
+                      // 4 dynamic summary pills
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _MiniSummaryChip(
+                              label: 'Total',
+                              value: '${provider.totalCount}',
+                              color: AppColors.primaryInk(context),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _MiniSummaryChip(
+                              label: 'Healthy',
+                              value: '${provider.healthyCount}',
+                              color: AppColors.healthy,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _MiniSummaryChip(
+                              label: 'Warning',
+                              value: '${provider.warningCount}',
+                              color: AppColors.warning,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _MiniSummaryChip(
+                              label: 'Critical',
+                              value: '${provider.criticalCount}',
+                              color: AppColors.critical,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 10),
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 2.05,
-                  children: [
-                    _OverviewStatCard(
-                      label: 'Total Transformers',
-                      value: '${provider.totalCount}',
-                      color: AppColors.accent,
-                      icon: LucideIcons.cpu,
-                    ),
-                    _OverviewStatCard(
-                      label: 'Healthy',
-                      value: '${provider.healthyCount}',
-                      color: AppColors.healthy,
-                      icon: LucideIcons.checkCircle2,
-                    ),
-                    _OverviewStatCard(
-                      label: 'Warning',
-                      value: '${provider.warningCount}',
-                      color: AppColors.warning,
-                      icon: LucideIcons.alertTriangle,
-                    ),
-                    _OverviewStatCard(
-                      label: 'Critical',
-                      value: '${provider.criticalCount}',
-                      color: AppColors.critical,
-                      icon: LucideIcons.shieldAlert,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 20),
 
-                // Transformer List
+                // Transformer List Header
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -156,15 +360,15 @@ class HomeScreen extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     Text(
-                      '${transformers.length} Assets',
+                      '${filteredTransformers.length} Shown',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
-                ...transformers.map(
+                ...filteredTransformers.map(
                   (t) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: TransformerCard(
                       transformer: t,
                       onTap: () {
@@ -178,7 +382,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
 
                 // Recent Alerts
                 Row(
@@ -189,7 +393,7 @@ class HomeScreen extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     TextButton(
-                      onPressed: onOpenAlerts,
+                      onPressed: widget.onOpenAlerts,
                       child: const Text('View All'),
                     ),
                   ],
@@ -198,14 +402,7 @@ class HomeScreen extends StatelessWidget {
                 if (recentAlerts.isEmpty)
                   Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: isDark ? AppColors.surface : AppColors.lightSurface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color:
-                            isDark ? AppColors.border : AppColors.lightBorder,
-                      ),
-                    ),
+                    decoration: AppColors.cardDecoration(context, radius: 22),
                     child: const Row(
                       children: [
                         Icon(
@@ -221,7 +418,7 @@ class HomeScreen extends StatelessWidget {
                 else
                   ...recentAlerts.map(
                     (alert) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.only(bottom: 10),
                       child: _RecentAlertTile(
                         alert: alert,
                         onTap: () {
@@ -236,18 +433,12 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
 
-                // System Connectivity Card
+                // System Connectivity Footer Card
                 Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.surface : AppColors.lightSurface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isDark ? AppColors.border : AppColors.lightBorder,
-                    ),
-                  ),
+                  padding: const EdgeInsets.all(16),
+                  decoration: AppColors.cardDecoration(context, radius: 22),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -271,20 +462,20 @@ class HomeScreen extends StatelessWidget {
                           const DemoModeBadge(compact: true),
                         ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       _InfoLine(
                         label: 'Telemetry Mode',
-                        value: provider.isSimulationRunning
-                            ? 'Demo Mode Active (Live Simulation)'
-                            : 'Demo Mode Paused',
+                        value: provider.isConnectionLost
+                            ? 'Disconnected (LoRA / Network)'
+                            : 'Demo Mode Active (Live)',
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 5),
                       _InfoLine(
                         label: 'Simulated Devices',
                         value:
-                            '${provider.totalCount} of ${provider.totalCount} Connected',
+                            '${provider.totalCount} of ${provider.fleetSize} Connected',
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 5),
                       _InfoLine(
                         label: 'Last Simulation Update',
                         value: Formatters.timeHms(
@@ -303,64 +494,42 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _OverviewStatCard extends StatelessWidget {
+class _MiniSummaryChip extends StatelessWidget {
   final String label;
   final String value;
   final Color color;
-  final IconData icon;
 
-  const _OverviewStatCard({
+  const _MiniSummaryChip({
     required this.label,
     required this.value,
     required this.color,
-    required this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surface : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? AppColors.border : AppColors.lightBorder,
-        ),
+        color: AppColors.softSurfaceColor(context),
+        borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(9),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: color,
             ),
-            child: Icon(icon, size: 18, color: color),
           ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: color,
-                  ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontSize: 10.5,
                 ),
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 11.5,
-                      ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -380,36 +549,39 @@ class _RecentAlertTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Formatters.severityColor(alert.severity);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isResolved = alert.status == AlertStatus.resolved;
 
     return Material(
-      color: isDark ? AppColors.surface : AppColors.lightSurface,
-      borderRadius: BorderRadius.circular(12),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: alert.status == AlertStatus.resolved
-                  ? (isDark ? AppColors.border : AppColors.lightBorder)
-                  : color.withValues(alpha: 0.45),
-            ),
+          padding: const EdgeInsets.all(14),
+          decoration: AppColors.cardDecoration(
+            context,
+            radius: 20,
+            borderOverride:
+                isResolved ? null : color.withValues(alpha: 0.4),
           ),
           child: Row(
             children: [
-              Icon(
-                alert.severity == AlertSeverity.critical
-                    ? LucideIcons.shieldAlert
-                    : LucideIcons.alertTriangle,
-                color: alert.status == AlertStatus.resolved
-                    ? AppColors.healthy
-                    : color,
-                size: 19,
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: (isResolved ? AppColors.healthy : color)
+                      .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  alert.severity == AlertSeverity.critical
+                      ? LucideIcons.shieldAlert
+                      : LucideIcons.alertTriangle,
+                  color: isResolved ? AppColors.healthy : color,
+                  size: 17,
+                ),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,8 +590,8 @@ class _RecentAlertTile extends StatelessWidget {
                       children: [
                         Text(
                           alert.transformerId,
-                          style: const TextStyle(
-                            color: AppColors.accent,
+                          style: TextStyle(
+                            color: AppColors.primaryInk(context),
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -450,9 +622,7 @@ class _RecentAlertTile extends StatelessWidget {
               const SizedBox(width: 8),
               StatusBadge(
                 label: alert.status.label,
-                color: alert.status == AlertStatus.resolved
-                    ? AppColors.healthy
-                    : color,
+                color: isResolved ? AppColors.healthy : color,
                 small: true,
               ),
             ],

@@ -7,18 +7,67 @@ import '../constants/thresholds.dart';
 import '../providers/transformer_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/demo_mode_banner.dart';
+import '../widgets/lora_error_banner.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
+  Future<void> _showLoraErrorDialog(
+    BuildContext context,
+    TransformerProvider provider,
+  ) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(LucideIcons.wifiOff, color: AppColors.critical, size: 20),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Connection Error',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'Unable to connect with network / LoRA and find nodes. All readings have been reset to 0.',
+          style: TextStyle(fontSize: 13.5, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              provider.resumeSimulation();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Connected back to Demo Mode.'),
+                ),
+              );
+            },
+            child: const Text('Resume Demo'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.critical,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TransformerProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -35,22 +84,16 @@ class ProfileScreen extends StatelessWidget {
           // User Profile Card
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.surface : AppColors.lightSurface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark ? AppColors.border : AppColors.lightBorder,
-              ),
-            ),
+            decoration: AppColors.cardDecoration(context, radius: 24),
             child: Row(
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 26,
-                  backgroundColor: AppColors.accentSoft,
+                  backgroundColor: AppColors.softSurfaceColor(context),
                   child: Icon(
                     LucideIcons.user,
-                    size: 26,
-                    color: AppColors.accent,
+                    size: 25,
+                    color: AppColors.primaryInk(context),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -63,10 +106,10 @@ class ProfileScreen extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 2),
-                      const Text(
+                      Text(
                         AppConstants.defaultUserRole,
                         style: TextStyle(
-                          color: AppColors.accent,
+                          color: AppColors.primaryInk(context),
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -84,55 +127,82 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
-          // Simulation Controls (Demo Presentation)
+          // Simulation Controls
           Text(
             'Simulation Controls (Live Demo)',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.surface : AppColors.lightSurface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark ? AppColors.border : AppColors.lightBorder,
-              ),
-            ),
+            padding: const EdgeInsets.all(16),
+            decoration: AppColors.cardDecoration(context, radius: 22),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Icon(
-                      provider.isSimulationRunning
-                          ? LucideIcons.play
-                          : LucideIcons.pause,
+                      provider.isConnectionLost
+                          ? LucideIcons.wifiOff
+                          : LucideIcons.play,
                       size: 16,
-                      color: provider.isSimulationRunning
-                          ? AppColors.healthy
-                          : AppColors.warning,
+                      color: provider.isConnectionLost
+                          ? AppColors.critical
+                          : AppColors.healthy,
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      provider.isSimulationRunning
-                          ? 'Simulation Running (2.5s interval)'
-                          : 'Simulation Paused',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13.5,
+                    Expanded(
+                      child: Text(
+                        provider.isConnectionLost
+                            ? 'Unable to connect with network / LoRA (0 Nodes)'
+                            : 'Simulation Running (2.5s interval)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
+                          color: provider.isConnectionLost
+                              ? AppColors.critical
+                              : null,
+                        ),
                       ),
                     ),
                   ],
                 ),
+                if (provider.isConnectionLost) ...[
+                  const SizedBox(height: 12),
+                  LoraErrorBanner(
+                    onRetry: () {
+                      provider.resumeSimulation();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Reconnected. Demo mode active.'),
+                        ),
+                      );
+                    },
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: provider.isSimulationRunning
-                            ? provider.pauseSimulation
-                            : provider.resumeSimulation,
+                        onPressed: () {
+                          if (provider.isSimulationRunning) {
+                            provider.pauseSimulation();
+                            _showLoraErrorDialog(context, provider);
+                          } else {
+                            provider.resumeSimulation();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Reconnected. Demo mode active.'),
+                              ),
+                            );
+                          }
+                        },
+                        style: OutlinedButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
                         icon: Icon(
                           provider.isSimulationRunning
                               ? LucideIcons.pause
@@ -141,8 +211,8 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         label: Text(
                           provider.isSimulationRunning
-                              ? 'Pause Simulation'
-                              : 'Resume Simulation',
+                              ? 'Pause'
+                              : 'Resume',
                         ),
                       ),
                     ),
@@ -161,8 +231,13 @@ class ProfileScreen extends StatelessWidget {
                             );
                           }
                         },
+                        style: OutlinedButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
                         icon: const Icon(LucideIcons.rotateCcw, size: 15),
-                        label: const Text('Reset All Readings'),
+                        label: const Text('Reset All'),
                       ),
                     ),
                   ],
@@ -238,13 +313,7 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Container(
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.surface : AppColors.lightSurface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark ? AppColors.border : AppColors.lightBorder,
-              ),
-            ),
+            decoration: AppColors.cardDecoration(context, radius: 22),
             child: Column(
               children: [
                 SwitchListTile.adaptive(
@@ -266,9 +335,9 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const Divider(),
                 SwitchListTile.adaptive(
-                  title: const Text('Industrial Dark Theme'),
+                  title: const Text('Dark Control-Room Theme'),
                   subtitle: const Text(
-                    'High-contrast navy & charcoal control room palette',
+                    'Switch between minimalist light and dark surfaces',
                   ),
                   value: provider.isDarkMode,
                   onChanged: provider.setDarkMode,
@@ -285,14 +354,8 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.surface : AppColors.lightSurface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark ? AppColors.border : AppColors.lightBorder,
-              ),
-            ),
+            padding: const EdgeInsets.all(16),
+            decoration: AppColors.cardDecoration(context, radius: 22),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -310,10 +373,10 @@ class ProfileScreen extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       LucideIcons.info,
                       size: 16,
-                      color: AppColors.textSecondary,
+                      color: AppColors.secondaryInk(context),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -349,9 +412,12 @@ class ProfileScreen extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.critical,
                 side: BorderSide(
-                  color: AppColors.critical.withValues(alpha: 0.5),
+                  color: AppColors.critical.withValues(alpha: 0.45),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),
           ),
